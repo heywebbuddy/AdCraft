@@ -1,6 +1,9 @@
 import "server-only";
 import { lookup } from "node:dns/promises";
 import { isIP } from "node:net";
+import http from "node:http";
+import https from "node:https";
+import type { LookupFunction } from "node:net";
 
 /**
  * Outbound fetch for URLs a user typed (website and product imports).
@@ -78,6 +81,91 @@ export async function publicUrl(input: string | URL): Promise<URL> {
   return u;
 }
 
+/**
+ * A DNS lookup that refuses private answers, passed to the socket layer so the check happens at
+ * connect time.
+ *
+ * This is what closes the rebind window. Validating a hostname and then calling `fetch(url)`
+ * resolves DNS twice: once for the check, once inside the connection. A name whose TTL is
+ * seconds can answer publicly for the first and privately for the second, so the check proves
+ * nothing about the socket. Here there is only one resolution, and the connection uses the
+ * address it approved.
+ */
+function guardedLookup(): LookupFunction {
+  return (hostname, options, callback) => {
+    const cb = callback as (err: NodeJS.ErrnoException | null, address?: unknown, family?: number) => void;
+    lookup(hostname, { all: true }).then(
+      (addresses) => {
+        const usable = addresses.filter((a) => !isPrivateAddress(a.address));
+        // One private answer means the name is not trustworthy at all: refuse the whole lookup
+        // rather than racing the resolver for a public one.
+        if (!addresses.length || usable.length !== addresses.length) {
+          const err: NodeJS.ErrnoException = new BlockedUrlError(`${hostname} resolves to a non-public address.`);
+          err.code = "ENOTFOUND";
+          return cb(err);
+        }
+        if (options && typeof options === "object" && "all" in options && options.all) return cb(null, usable);
+        return cb(null, usable[0]!.address, usable[0]!.family);
+      },
+      () => {
+        const err: NodeJS.ErrnoException = new BlockedUrlError(`Could not find ${hostname}.`);
+        err.code = "ENOTFOUND";
+        cb(err);
+      },
+    );
+  };
+}
+
+const AGENTS = {
+  "http:": new http.Agent({ lookup: guardedLookup(), keepAlive: false }),
+  "https:": new https.Agent({ lookup: guardedLookup(), keepAlive: false }),
+};
+
+/**
+ * One request, no redirect following, with the guarded lookup applied to the socket. Returns a
+ * real `Response` so callers keep the fetch surface (`ok`, `status`, `headers.get`).
+ */
+async function requestOnce(url: URL, headers: Record<string, string>, timeoutMs: number, maxBytes: number): Promise<Response> {
+  const mod = url.protocol === "https:" ? https : http;
+  return new Promise<Response>((resolve, reject) => {
+    const req = mod.request(
+      url,
+      { headers, agent: AGENTS[url.protocol as "http:" | "https:"], timeout: timeoutMs },
+      (res) => {
+        const chunks: Buffer[] = [];
+        let size = 0;
+        res.on("data", (c: Buffer) => {
+          size += c.byteLength;
+          if (size > maxBytes) {
+            req.destroy();
+            reject(new BlockedUrlError("That file is too large."));
+            return;
+          }
+          chunks.push(c);
+        });
+        res.on("end", () => {
+          const status = res.statusCode ?? 502;
+          const out = new Headers();
+          for (const [k, v] of Object.entries(res.headers)) {
+            if (v === undefined) continue;
+            for (const one of Array.isArray(v) ? v : [v]) out.append(k, one);
+          }
+          // 204/205/304 must not carry a body, and a redirect's body is never used.
+          const bodyless = status === 204 || status === 205 || status === 304 || (status >= 300 && status < 400);
+          resolve(new Response(bodyless ? null : Buffer.concat(chunks), { status, headers: out }));
+        });
+        res.on("error", reject);
+      },
+    );
+    req.on("timeout", () => {
+      req.destroy();
+      reject(new BlockedUrlError("That page took too long to answer."));
+    });
+    req.on("error", (err) => reject(err instanceof BlockedUrlError ? err : new BlockedUrlError(`Could not reach ${url.hostname}.`)));
+    req.end();
+  });
+}
+
 export type SafeFetchOptions = { headers?: Record<string, string>; timeoutMs?: number; maxRedirects?: number; maxBytes?: number };
 
 /**
@@ -92,7 +180,7 @@ export async function safeFetch(input: string | URL, opts: SafeFetchOptions = {}
   for (let hop = 0; ; hop++) {
     const left = deadline - Date.now();
     if (left <= 0) throw new BlockedUrlError("That page took too long to answer.");
-    const res = await fetch(url, { headers, redirect: "manual", signal: AbortSignal.timeout(left) });
+    const res = await requestOnce(url, headers, left, maxBytes);
     if ([301, 302, 303, 307, 308].includes(res.status)) {
       const location = res.headers.get("location");
       if (!location) return { res, url, buffer: Buffer.alloc(0) };
@@ -102,8 +190,8 @@ export async function safeFetch(input: string | URL, opts: SafeFetchOptions = {}
     }
     const length = Number(res.headers.get("content-length") ?? 0);
     if (length > maxBytes) throw new BlockedUrlError("That file is too large.");
+    // requestOnce stops reading past maxBytes, so the body here is already bounded.
     const buffer = Buffer.from(await res.arrayBuffer());
-    if (buffer.byteLength > maxBytes) throw new BlockedUrlError("That file is too large.");
     return { res, url, buffer };
   }
 }

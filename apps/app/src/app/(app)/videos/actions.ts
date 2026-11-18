@@ -4,7 +4,7 @@ import { redirect } from "next/navigation";
 import { GuardrailError } from "@/server/guardrails";
 import { revalidatePath } from "next/cache";
 import { resolveVoice } from "@/server/brand-voices";
-import { requireOrg } from "@/server/org";
+import { requireOrg, requireEditor } from "@/server/org";
 import { createVideoFromConcept, regenerateScene, rerunVideo, updateScene } from "@/server/videos";
 
 function str(formData: FormData, key: string) {
@@ -14,7 +14,7 @@ function str(formData: FormData, key: string) {
 
 /** `/videos/new` submit: builds the storyboard document, inserts creative + variants, dispatches the job. */
 export async function createVideo(formData: FormData) {
-  const ctx = await requireOrg();
+  const ctx = await requireEditor();
   const conceptId = str(formData, "conceptId");
   if (!conceptId) redirect("/briefs");
   const kind = str(formData, "kind") === "ugc" ? "ugc" : "video";
@@ -39,7 +39,7 @@ export async function createVideo(formData: FormData) {
 
 /** Save a scene's caption / hook (re-assembles) or prompt (regenerates that scene). */
 export async function saveScene(formData: FormData) {
-  const ctx = await requireOrg();
+  const ctx = await requireEditor();
   const creativeId = str(formData, "creativeId");
   const sceneId = str(formData, "sceneId");
   const hasHook = formData.has("hookText");
@@ -52,7 +52,7 @@ export async function saveScene(formData: FormData) {
 }
 
 export async function regenerateSceneAction(formData: FormData) {
-  const ctx = await requireOrg();
+  const ctx = await requireEditor();
   const creativeId = str(formData, "creativeId");
   await regenerateScene(ctx.org.id, creativeId, str(formData, "sceneId"));
   revalidatePath(`/videos/${creativeId}`);
@@ -60,7 +60,7 @@ export async function regenerateSceneAction(formData: FormData) {
 
 /** Re-run: generates anything missing and re-assembles; `fresh` regenerates everything. */
 export async function rerunAction(formData: FormData) {
-  const ctx = await requireOrg();
+  const ctx = await requireEditor();
   const creativeId = str(formData, "creativeId");
   await rerunVideo(ctx.org.id, creativeId, { model: str(formData, "model") || undefined, fresh: str(formData, "fresh") === "1" });
   revalidatePath(`/videos/${creativeId}`);

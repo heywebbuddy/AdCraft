@@ -7,7 +7,7 @@ import { eq } from "drizzle-orm";
 import sharp from "sharp";
 import { db, dbReady, products } from "@adcraft/db";
 import { getStorage, objectKey, extFromMime } from "@adcraft/storage";
-import { requireOrg } from "./org";
+import { requireOrg, requireEditor } from "./org";
 import { importProductFromUrl } from "./product-import";
 import { isRedirectError } from "next/dist/client/components/redirect-error";
 import { dispatch } from "./jobs";
@@ -47,7 +47,7 @@ async function storeProductImage(orgId: string, file: File): Promise<Prepared | 
 
 export async function createProduct(formData: FormData) {
   await dbReady;
-  const ctx = await requireOrg();
+  const ctx = await requireEditor();
   if (!ctx.brand) redirect("/brands/new");
 
   const name = field(formData, "name");
@@ -79,7 +79,7 @@ export async function createProduct(formData: FormData) {
 
 /** "Import from a URL" on the library: metadata + photo from a product page, then cutout. */
 export async function importProduct(formData: FormData) {
-  const ctx = await requireOrg();
+  const ctx = await requireEditor();
   if (!ctx.brand) redirect("/brands/new");
   const url = field(formData, "url");
   let productId: string;
@@ -96,7 +96,7 @@ export async function importProduct(formData: FormData) {
 
 export async function updateProduct(productId: string, formData: FormData) {
   await dbReady;
-  const ctx = await requireOrg();
+  const ctx = await requireEditor();
   const product = await getProduct(ctx.org.id, productId);
   if (!product) redirect("/library");
 
@@ -133,7 +133,7 @@ export async function updateProduct(productId: string, formData: FormData) {
 
 export async function redoCutout(productId: string) {
   await dbReady;
-  const ctx = await requireOrg();
+  const ctx = await requireEditor();
   const product = await getProduct(ctx.org.id, productId);
   if (!product) redirect("/library");
   if (!product.imageKey) redirect(`/library/${productId}?error=image`);
@@ -150,7 +150,7 @@ export async function redoCutout(productId: string) {
 
 export async function deleteProduct(productId: string) {
   await dbReady;
-  const ctx = await requireOrg();
+  const ctx = await requireEditor();
   const product = await getProduct(ctx.org.id, productId);
   if (!product) redirect("/library");
 

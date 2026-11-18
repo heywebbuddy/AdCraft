@@ -1,5 +1,4 @@
-import {
-  HEYGEN_MODEL,
+import {HEYGEN_MODEL,
   captionSegments,
   downloadPresenter,
   downloadVideo,
@@ -11,6 +10,7 @@ import {
   getModel,
   supportedDuration,
   synthesizeVoice,
+  isHeyGenConfigured,
 } from "@adcraft/ai";
 import type { VideoDocument } from "@adcraft/render/video";
 import { notifyFinished } from "@/server/notify";
@@ -19,7 +19,6 @@ import { reserveGenerationCredits, refundGenerationCredits } from "@/server/gene
 import { CREDIT_COSTS } from "@/server/billing";
 import {
   assembleVariants,
-  chargeCredits,
   failEvent,
   generateSceneStill,
   loadVideoAsset,
@@ -53,11 +52,24 @@ export async function runUgcPipeline(data: JobPayloads["ugc.generate"]) {
   const lines = doc.scenes.filter((s) => s.role !== "broll");
   const broll = doc.scenes.filter((s) => s.role === "broll");
   const script = lines.map((s) => s.line.trim()).filter(Boolean).join(" ").trim() || doc.script;
-  const needsVoice = !doc.voice?.audio?.key;
+  // A HeyGen voice is spoken by HeyGen inside the presenter step, so no voice asset is ever
+  // stored for one. Treating that missing asset as "needs voice" made `fullRun` permanently true,
+  // and every re-run — including a caption-only edit, which is meant to be free — charged the
+  // full 40 credits again.
+  const heygenVoice = doc.voice?.provider === "heygen";
+  const needsVoice = !heygenVoice && !doc.voice?.audio?.key;
   const needsPresenter = !doc.presenter?.clip?.key;
   const brollToGenerate = broll.filter((s) => !s.clip?.key).length;
   const fullRun = needsVoice || needsPresenter;
-  const credits = fullRun ? CREDIT_COSTS.ugcVideo30s : brollToGenerate > 0 ? Math.ceil((CREDIT_COSTS.ugcVideo30s * 0.25 * brollToGenerate) / Math.max(1, broll.length)) : 0;
+  // Without a HeyGen key the presenter step returns a placeholder, so nothing is spent.
+  const offline = !isHeyGenConfigured();
+  const credits = offline
+    ? 0
+    : fullRun
+      ? CREDIT_COSTS.ugcVideo30s
+      : brollToGenerate > 0
+        ? Math.ceil((CREDIT_COSTS.ugcVideo30s * 0.25 * brollToGenerate) / Math.max(1, broll.length))
+        : 0;
 
   const rootEventId = await startEvent({
     orgId,
@@ -75,10 +87,11 @@ export async function runUgcPipeline(data: JobPayloads["ugc.generate"]) {
   await saveVideoDocument(creativeId, doc);
 
   try {
-    if (doc.meta?.characterStudio) await reserveGenerationCredits(orgId, credits, rootEventId);
+    // Always reserve, not just for the character studio: the balance has to be checked before we
+    // spend a provider's money, and the reservation is atomic and idempotent per event id.
+    await reserveGenerationCredits(orgId, credits, rootEventId);
     // 1. Voice-over. HeyGen voices are spoken by HeyGen itself inside the presenter step.
-    const heygenVoice = doc.voice?.provider === "heygen";
-    if (needsVoice && !heygenVoice) {
+    if (needsVoice) {
       await setEventStep(rootEventId, "voice", "Synthesising voice-over");
       const voiceId = doc.voice?.voiceId ?? "";
       const res = await withEvent(
@@ -186,11 +199,12 @@ export async function runUgcPipeline(data: JobPayloads["ugc.generate"]) {
       { step: "done", detail: `${results.length - failed.length} of ${results.length} sizes ready` },
       credits,
     );
-    if (!doc.meta?.characterStudio) await chargeCredits(orgId, credits, rootEventId, { creativeId, capability: "ugc", model: doc.model, presenter: HEYGEN_MODEL });
+    // Credits were taken up front; give back the share of any size that did not render.
+    if (failed.length && results.length) await refundGenerationCredits(orgId, rootEventId, (credits * failed.length) / results.length);
     void notifyFinished(orgId, { kind: "video", creativeId, name: creative.name, ok: true });
     return { creativeId, eventId: rootEventId, credits, results };
   } catch (err) {
-    if (doc.meta?.characterStudio) await refundGenerationCredits(orgId, rootEventId);
+    await refundGenerationCredits(orgId, rootEventId);
     const message = err instanceof Error ? err.message : String(err);
     await failEvent(rootEventId, err, startedAt);
     void notifyFinished(orgId, { kind: "video", creativeId, name: creative.name, ok: false, error: message });

@@ -1,10 +1,11 @@
 import { and, desc, eq } from "drizzle-orm";
-import { db, dbReady, brandKits, briefs, concepts, creatives, creditLedger, generationEvents, products, projects } from "@adcraft/db";
+import { db, dbReady, brandKits, briefs, concepts, creatives, generationEvents, products, projects } from "@adcraft/db";
 import { getStorage, objectKey } from "@adcraft/storage";
 import { defaultModel, downloadImage, generateImage, getModel, isFalConfigured, type ReferenceImage } from "@adcraft/ai";
 import { normalizeDocument, type StaticAdDocument } from "@adcraft/render";
 import { registerJob } from "@/server/jobs";
 import { runRenderPipeline } from "./render";
+import { reserveGenerationCredits, refundGenerationCredits } from "@/server/generation-credits";
 
 const SCENE_RATIO = "4:5" as const;
 
@@ -97,7 +98,15 @@ export async function runStaticPipeline({ orgId, creativeId, model, mode, instru
     })
     .returning({ id: generationEvents.id });
 
+  // Reserve before generating. The balance check in the server action reads the request-cached
+  // org context, so two submissions see the same figure and both pass it; this locks the org row,
+  // re-reads the balance and writes the charge in one transaction. Keyed on the event id, so it
+  // stays idempotent, and it charges nothing when fal is unconfigured and the adapter is about to
+  // hand back a labelled placeholder.
+  const sceneCredits = isFalConfigured() ? STATIC_SCENE_CREDITS : 0;
   try {
+    await reserveGenerationCredits(orgId, sceneCredits, event.id);
+
     const prompt = buildScenePrompt({
       visualDirection: row.concept.data.visualDirection,
       scenePrompt: row.concept.data.scenePrompt,
@@ -137,16 +146,13 @@ export async function runStaticPipeline({ orgId, creativeId, model, mode, instru
       })
       .where(eq(generationEvents.id, event.id));
 
-    // Charge once per successful scene; the event id makes the ledger row idempotent.
-    await db
-      .insert(creditLedger)
-      .values({ orgId, delta: -STATIC_SCENE_CREDITS, reason: "generation", referenceId: event.id, meta: { creativeId, model: spec.id, capability: "image" } })
-      .onConflictDoNothing();
-
+    // Already charged by the reservation above.
     const rendered = await runRenderPipeline({ orgId, creativeId });
     return { sceneKey: key, eventId: event.id, rendered };
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
+    // Give back what the reservation took: the scene never arrived.
+    await refundGenerationCredits(orgId, event.id);
     await db
       .update(generationEvents)
       .set({ status: "failed", error: message.slice(0, 2000), durationMs: Date.now() - startedAt })

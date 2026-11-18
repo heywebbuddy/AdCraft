@@ -1,9 +1,10 @@
 import { and, desc, eq } from "drizzle-orm";
-import { db, dbReady, brandKits, briefs, concepts, creatives, creditLedger, generationEvents, products, projects, variants } from "@adcraft/db";
+import { db, dbReady, brandKits, briefs, concepts, creatives, generationEvents, products, projects, variants } from "@adcraft/db";
 import { getStorage, objectKey } from "@adcraft/storage";
-import { defaultModel, downloadImage, generateImage, getModel, type ReferenceImage } from "@adcraft/ai";
+import { defaultModel, downloadImage, generateImage, getModel, isFalConfigured, type ReferenceImage } from "@adcraft/ai";
 import { normalizeDocument, type StaticAdDocument } from "@adcraft/render";
 import { runRenderPipeline } from "./render";
+import { reserveGenerationCredits, refundGenerationCredits } from "@/server/generation-credits";
 import { hydrateModels } from "@/server/model-catalog";
 
 /**
@@ -88,6 +89,12 @@ export async function runStaticAiPipeline({ orgId, creativeId, model, instructio
       })
       .returning({ id: generationEvents.id });
     try {
+      // Reserve per size, before the model is called. The action's balance check reads the
+      // request-cached org context, so concurrent submissions both pass it; this locks the org
+      // row and writes the charge in one transaction, keyed on the event id. A size we cannot
+      // pay for stops the loop rather than being generated for free.
+      await reserveGenerationCredits(orgId, isFalConfigured() ? creditsPerImage : 0, event.id);
+
       // When refining an existing size, hand the model the current artwork as a reference.
       const refs = [...references];
       const current = doc.artwork?.[ratio]?.key;
@@ -116,13 +123,11 @@ export async function runStaticAiPipeline({ orgId, creativeId, model, instructio
           meta: { label: `${row.creative.name} · ${ratio}`, detail: `${spec.label} · finished ad`, mode: "ai", ratio, artworkKey: key },
         })
         .where(eq(generationEvents.id, event.id));
-      await db
-        .insert(creditLedger)
-        .values({ orgId, delta: -creditsPerImage, reason: "generation", referenceId: event.id, meta: { creativeId, model: spec.id, capability: "image", ratio } })
-        .onConflictDoNothing();
+      // Already charged by the reservation above.
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
       failed = message;
+      await refundGenerationCredits(orgId, event.id);
       await db.update(generationEvents).set({ status: "failed", durationMs: Date.now() - startedAt, error: message.slice(0, 2000) }).where(eq(generationEvents.id, event.id));
       console.error(`[static.ai] ${creativeId} ${ratio} failed`, err);
     }

@@ -313,7 +313,27 @@ async function screenshot(url: string): Promise<Buffer | null> {
   } catch {
     return null;
   }
-  const resolverRules = [`MAP ${target.hostname} ${pinned}`, "MAP localhost ~NOTFOUND", "MAP *.internal ~NOTFOUND", "MAP *.local ~NOTFOUND", "MAP metadata.google.internal ~NOTFOUND"].join(",");
+  // Pin the page's own host to the verified address, then refuse every other name. The earlier
+  // rules only covered hostnames we could think of, so a subresource on any other host was
+  // resolved normally and could land inside our network. The catch-all closes that: the browser
+  // can reach exactly one address, the one assertPublicHost approved.
+  //
+  // Cost: assets on other hosts (CDN images, webfonts) do not load, so the screenshot is a
+  // plainer version of the page. Brand colours survive, because stylesheets are fetched and
+  // scanned separately through safeFetch.
+  //
+  // Residual risk: a resolver rule cannot stop a subresource written as a bare IP literal, which
+  // needs no DNS. That request is blind (its response reaches the screenshot, never the author of
+  // the page), so it cannot be used to read internal data; blocking it needs network isolation
+  // rather than a browser flag.
+  const resolverRules = [
+    `MAP ${target.hostname} ${pinned}`,
+    "MAP localhost ~NOTFOUND",
+    "MAP *.internal ~NOTFOUND",
+    "MAP *.local ~NOTFOUND",
+    "MAP metadata.google.internal ~NOTFOUND",
+    "MAP * ~NOTFOUND",
+  ].join(",");
   const dir = await mkdtemp(path.join(os.tmpdir(), "adcraft-site-"));
   const file = path.join(dir, "shot.png");
   const run = (noSandbox: boolean) =>

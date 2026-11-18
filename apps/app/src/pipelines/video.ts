@@ -1,4 +1,5 @@
-import { downloadVideo, generateVideo, getModel, supportedDuration } from "@adcraft/ai";
+import { downloadVideo, generateVideo, getModel, isFalVideoConfigured, supportedDuration } from "@adcraft/ai";
+import { reserveGenerationCredits, refundGenerationCredits } from "@/server/generation-credits";
 import { hydrateModels } from "@/server/model-catalog";
 import type { VideoDocument } from "@adcraft/render/video";
 import { notifyFinished } from "@/server/notify";
@@ -41,7 +42,10 @@ export async function runVideoPipeline(data: JobPayloads["video.generate"]) {
 
   const scenes = doc.scenes.filter((s) => s.role !== "broll");
   const toGenerate = scenes.filter((s) => !s.clip?.key).length;
-  const credits = toGenerate === 0 ? 0 : Math.ceil((CREDIT_COSTS.productVideo15s * toGenerate) / Math.max(1, scenes.length));
+  // With no fal key the adapters return labelled placeholders instead of calling anyone, so the
+  // run costs us nothing and must not cost the workspace anything either.
+  const offline = !isFalVideoConfigured();
+  const credits = offline || toGenerate === 0 ? 0 : Math.ceil((CREDIT_COSTS.productVideo15s * toGenerate) / Math.max(1, scenes.length));
 
   const rootEventId = await startEvent({
     orgId,
@@ -59,6 +63,13 @@ export async function runVideoPipeline(data: JobPayloads["video.generate"]) {
   await saveVideoDocument(creativeId, doc);
 
   try {
+    // Take the credits before spending anyone's money. reserveGenerationCredits locks the org
+    // row, checks the balance and writes the charge in one transaction, so two runs starting at
+    // once cannot both pass the check; it is keyed on the event id, so a retry does not charge
+    // twice. Charging afterwards (the old behaviour) meant a workspace with no credits could
+    // still generate, and went negative once the bill landed.
+    await reserveGenerationCredits(orgId, credits, rootEventId);
+
     // Product reference for the image model so the product is not hallucinated.
     const cutoutBytes = doc.product?.cutout ? await loadVideoAsset(doc.product.cutout) : null;
 
@@ -112,11 +123,13 @@ export async function runVideoPipeline(data: JobPayloads["video.generate"]) {
       { step: "done", detail: `${results.length - failed.length} of ${results.length} sizes ready`, generated: toGenerate },
       credits,
     );
-    await chargeCredits(orgId, credits, rootEventId, { creativeId, capability: "video", model: doc.model, scenes: toGenerate });
+    // Credits were taken up front; give back the share of any size that did not render.
+    if (failed.length && results.length) await refundGenerationCredits(orgId, rootEventId, (credits * failed.length) / results.length);
     void notifyFinished(orgId, { kind: "video", creativeId, name: creative.name, ok: true });
     return { creativeId, eventId: rootEventId, credits, results };
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
+    await refundGenerationCredits(orgId, rootEventId);
     await failEvent(rootEventId, err, startedAt);
     void notifyFinished(orgId, { kind: "video", creativeId, name: creative.name, ok: false, error: message });
     await saveVideoDocument(creativeId, { ...doc, meta: { ...(doc.meta ?? {}), lastError: message.slice(0, 500) } });

@@ -81,6 +81,20 @@ export async function requireOrg(): Promise<OrgContext> {
 }
 
 /**
+ * requireOrg plus the role check, for any server action that writes, spends credits or calls a
+ * paid provider. `requireOrg` establishes *which* workspace you are in, not what you may do in
+ * it, so an action that only calls `requireOrg` is reachable by a read-only member: server
+ * actions are POST endpoints, and hiding the button in the UI does not stop the request.
+ *
+ * tests/roles.test.ts pins every write action to this helper.
+ */
+export async function requireEditor(): Promise<OrgContext> {
+  const ctx = await requireOrg();
+  if (ctx.role === "viewer") throw new Error("An editor or owner is required.");
+  return ctx;
+}
+
+/**
  * requireOrg without the demo refusal, for the handful of server actions and GET route
  * handlers that only READ (the activity tray poll, voice and presenter pickers, downloads).
  * Never use it for anything that writes, spends credits or calls a paid provider: those must

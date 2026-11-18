@@ -6,7 +6,7 @@ import { and, eq, sql } from "drizzle-orm";
 import sharp from "sharp";
 import { db, dbReady, brands, brandKits, type BrandKitData } from "@adcraft/db";
 import { getStorage, objectKey, extFromMime } from "@adcraft/storage";
-import { requireOrg } from "./org";
+import { requireOrg, requireEditor } from "./org";
 import { switchBrand } from "./onboarding";
 import { getBrand, getActiveKit } from "./brands-data";
 import { COLOR_FIELDS, CTA_STYLES, DEFAULT_KIT, KIT_FONTS, KIT_TONES, normalizeHex, withDefaults } from "@/lib/brand-kit";
@@ -34,7 +34,7 @@ function normaliseWebsite(s: string) {
 
 export async function createBrand(formData: FormData) {
   await dbReady;
-  const ctx = await requireOrg();
+  const ctx = await requireEditor();
   const name = field(formData, "name");
   if (!name) redirect("/brands/new?error=name");
 
@@ -108,7 +108,7 @@ async function storeLogo(orgId: string, file: File): Promise<string | { error: s
  */
 export async function saveBrandKit(brandId: string, formData: FormData) {
   await dbReady;
-  const ctx = await requireOrg();
+  const ctx = await requireEditor();
   const brand = await getBrand(ctx.org.id, brandId);
   if (!brand) redirect("/brands");
 

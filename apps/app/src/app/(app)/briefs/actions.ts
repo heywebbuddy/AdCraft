@@ -6,7 +6,7 @@ import { GuardrailError, checkRate } from "@/server/guardrails";
 import { revalidatePath } from "next/cache";
 import { db, dbReady, brandKits, briefs, concepts, products, projects } from "@adcraft/db";
 import { generateBriefAssistWith, type BriefAssist, type BriefField } from "@adcraft/ai";
-import { requireOrg } from "@/server/org";
+import { requireOrg, requireEditor } from "@/server/org";
 import { getCatalog } from "@/server/model-catalog";
 import {
   DEFAULT_CONCEPT_COUNT,
@@ -36,7 +36,7 @@ function lines(value: string): string[] {
 
 /** `/briefs/new` submit: creates a project + brief, records the event, dispatches generation. */
 export async function createBrief(formData: FormData) {
-  const ctx = await requireOrg();
+  const ctx = await requireEditor();
   if (!ctx.brand) redirect("/brands/new");
   await dbReady;
 
@@ -104,7 +104,7 @@ export async function createBrief(formData: FormData) {
 
 /** "Generate more" on the brief page: another run with a smaller count. */
 export async function generateMoreConcepts(briefId: string) {
-  const ctx = await requireOrg();
+  const ctx = await requireEditor();
   await dbReady;
   const [brief] = await db
     .select({ id: briefs.id, title: briefs.title })
@@ -164,7 +164,7 @@ export async function suggestBriefFields(input: {
   scope: BriefField;
   draft: BriefDraftInput;
 }): Promise<SuggestBriefResult> {
-  const ctx = await requireOrg();
+  const ctx = await requireEditor();
   if (!ctx.brand) return { ok: false, error: "Add a brand first." };
   try {
     checkRate(ctx.org.id, "brief-assist", 20);
@@ -223,7 +223,7 @@ export async function suggestBriefFields(input: {
 }
 
 export async function setConceptStatus(conceptId: string, status: "proposed" | "selected" | "rejected") {
-  const ctx = await requireOrg();
+  const ctx = await requireEditor();
   await dbReady;
   const [row] = await db
     .update(concepts)

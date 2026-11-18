@@ -40,6 +40,9 @@ export async function GET(req: Request, { params }: { params: Promise<{ platform
 
   const ctx = await requireOrg();
   if (ctx.org.id !== saved.orgId) return back("error=" + encodeURIComponent("Organisation changed during connect. Try again."));
+  // Re-check the role the start route checked: the cookie proves where the flow began, not who
+  // is finishing it, and a role can change (or be downgraded) during the OAuth round trip.
+  if (ctx.role === "viewer") return back("error=forbidden");
 
   try {
     await dbReady;
