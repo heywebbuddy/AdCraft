@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { requireOrg } from "@/server/org";
 import { briefPrefillFromCreative, FORMATS, listProductsForBrand } from "@/server/briefs";
+import { briefPrefillFromTeardown } from "@/server/teardowns";
 import { FlowSteps } from "@/components/flow-steps";
 import { BriefForm } from "./brief-form";
 
@@ -18,11 +19,12 @@ const ERRORS: Record<string, string> = {
 export default async function NewBriefPage({
   searchParams,
 }: {
-  searchParams: Promise<{ error?: string; format?: string; product?: string; from?: string }>;
+  searchParams: Promise<{ error?: string; format?: string; product?: string; from?: string; teardown?: string }>;
 }) {
   const ctx = await requireOrg();
-  const { error, format, product: productParam, from } = await searchParams;
-  const prefill = from ? await briefPrefillFromCreative(ctx.org.id, from) : null;
+  const { error, format, product: productParam, from, teardown } = await searchParams;
+  const teardownPrefill = teardown ? await briefPrefillFromTeardown(ctx.org.id, teardown) : null;
+  const prefill = teardownPrefill ?? (from ? await briefPrefillFromCreative(ctx.org.id, from) : null);
   const product = prefill?.productId ?? productParam;
   const initialFormat =
     (format && FORMATS.some((f) => f.id === format) ? format : prefill?.formats[0]) ?? "static";
@@ -51,7 +53,9 @@ export default async function NewBriefPage({
             · New
           </div>
           <h1 className="m-0">
-            {prefill
+            {teardownPrefill
+              ? "Counter-brief"
+              : prefill
               ? "Next round"
               : initialFormat === "video"
                 ? "A new product video"
@@ -75,6 +79,7 @@ export default async function NewBriefPage({
         credits={ctx.credits.balance}
         missing={missing}
         prefillNote={prefill?.note ?? null}
+        teardownId={teardownPrefill ? teardown : undefined}
         initial={{
           title: prefill?.title ?? "",
           productId: productList.some((p) => p.id === product) ? (product ?? "") : "",

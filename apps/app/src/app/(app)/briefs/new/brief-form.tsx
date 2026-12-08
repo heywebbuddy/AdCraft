@@ -81,6 +81,7 @@ export function BriefForm({
   missing,
   prefillNote,
   initial,
+  teardownId,
 }: {
   products: ProductOption[];
   brandName: string;
@@ -89,6 +90,8 @@ export function BriefForm({
   missing: string[];
   prefillNote: string | null;
   initial: BriefFormInitial;
+  /** Set when the brief is written from a competitor teardown, so the teardown links to it. */
+  teardownId?: string;
 }) {
   const [draft, setDraft] = useState<BriefDraftInput>(initial);
   const [busy, setBusy] = useState<BriefField | null>(null);
@@ -143,6 +146,7 @@ export function BriefForm({
       className="grid grid-cols-1 items-start gap-[26px] xl:grid-cols-[minmax(0,1fr)_316px]"
     >
       <div className="panel flex flex-col gap-6 p-6">
+        {teardownId ? <input type="hidden" name="teardownId" value={teardownId} /> : null}
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="m-0 text-[13px] text-muted">
             Suggest fills a blank. Improve rewrites whatever you typed — including random notes — using {brandName}&rsquo;s kit.

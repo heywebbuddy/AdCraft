@@ -19,6 +19,8 @@ const root = fileURLToPath(new URL("../src", import.meta.url));
 /** Write actions, by the file that defines them. Add to this list when you add an action. */
 const WRITE_ACTIONS: Record<string, string[]> = {
   "app/(app)/briefs/actions.ts": ["createBrief", "generateMoreConcepts", "suggestBriefFields", "setConceptStatus"],
+  "app/(app)/briefs/copy-lab-actions.ts": ["runCopyTestAction", "pickCopyWinnerAction", "saveChallengerAction"],
+  "app/(app)/teardowns/actions.ts": ["createTeardownAction", "deleteTeardownAction"],
   "app/(app)/videos/actions.ts": ["createVideo", "saveScene", "regenerateSceneAction", "rerunAction"],
   "app/(app)/creatives/actions.ts": ["createCreativeFromConcept", "updateCreativeDocument", "rerender", "regenerateScene"],
   "server/brands.ts": ["createBrand", "saveBrandKit", "importKitFromWebsite"],

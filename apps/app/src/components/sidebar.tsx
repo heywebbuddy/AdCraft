@@ -18,6 +18,7 @@ import {
   LogoutIcon,
   GridIcon,
   PlayIcon,
+  TeardownIcon,
 } from "./icons";
 export type SidebarProps = {
   org: { id: string; name: string };
@@ -39,6 +40,7 @@ const groups: Array<{ label: string; items: NavItem[] }> = [
     items: [
       { href: "/dashboard", label: "Overview", Icon: HomeIcon },
       { href: "/briefs", label: "Briefs", Icon: BriefIcon },
+      { href: "/teardowns", label: "Ad teardown", Icon: TeardownIcon },
       {
         href: "/characters",
         label: "Character studio",

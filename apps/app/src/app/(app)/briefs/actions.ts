@@ -8,6 +8,7 @@ import { db, dbReady, brandKits, briefs, concepts, products, projects } from "@a
 import { generateBriefAssistWith, type BriefAssist, type BriefField } from "@adcraft/ai";
 import { requireOrg, requireEditor } from "@/server/org";
 import { getCatalog } from "@/server/model-catalog";
+import { linkTeardownBrief } from "@/server/teardowns";
 import {
   DEFAULT_CONCEPT_COUNT,
   FORMATS,
@@ -85,6 +86,8 @@ export async function createBrief(formData: FormData) {
     .insert(briefs)
     .values({ orgId: ctx.org.id, projectId: project.id, productId, title, data })
     .returning();
+  const teardownId = String(formData.get("teardownId") ?? "").trim();
+  if (teardownId && /^[0-9a-f-]{36}$/i.test(teardownId)) await linkTeardownBrief(ctx.org.id, teardownId, brief.id);
 
   try {
     await startConceptsRun({
