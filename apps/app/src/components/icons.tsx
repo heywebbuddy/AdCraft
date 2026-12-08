@@ -83,3 +83,11 @@ export const SunIcon = (p: SVGProps<SVGSVGElement>) => (
     <path d="M12 3v1.6M12 19.4V21M4.2 4.2l1.1 1.1M18.7 18.7l1.1 1.1M3 12h1.6M19.4 12H21M4.2 19.8l1.1-1.1M18.7 5.3l1.1-1.1" />
   </svg>
 );
+/** Ad teardown: a magnifier over a split card. */
+export const TeardownIcon = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base(p)}><rect x="3" y="4" width="13" height="16" rx="1.5" /><path d="M9.5 4v16" /><circle cx="17" cy="15" r="3.2" /><path d="M19.4 17.4L21.5 19.5" /></svg>
+);
+/** A/B copy lab: two stacked versions. */
+export const SplitIcon = (p: SVGProps<SVGSVGElement>) => (
+  <svg {...base(p)}><rect x="3" y="4" width="8" height="16" rx="1.5" /><rect x="13" y="4" width="8" height="16" rx="1.5" /><path d="M6 9h2M16 9h2M6 13h2M16 13h2" /></svg>
+);

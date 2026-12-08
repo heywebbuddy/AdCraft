@@ -14,7 +14,8 @@ import {
   loadBrief,
   type StoredBriefData,
 } from "@/server/briefs";
-import { PlayIcon, PlusIcon } from "@/components/icons";
+import { PlayIcon, PlusIcon, SplitIcon } from "@/components/icons";
+import { copyLabEnabled, copyLabSummary } from "@/server/copy-lab";
 import { generateMoreConcepts, setConceptStatus } from "../actions";
 import { relative } from "../format";
 import { Poller } from "./poller";
@@ -71,6 +72,10 @@ export default async function BriefPage({
   if (!detail) notFound();
 
   const { brief, product, concepts, event } = detail;
+  const [labOn, labTests] = await Promise.all([
+    copyLabEnabled(ctx.org.id),
+    copyLabSummary(ctx.org.id, concepts.map((c) => c.id)),
+  ]);
   const data = brief.data as StoredBriefData;
   const generating = event?.status === "started";
   const failed = event?.status === "failed";
@@ -265,6 +270,7 @@ export default async function BriefPage({
               return (
                 <article
                   key={c.id}
+                  id={`concept-${c.id}`}
                   data-selected={isSelected ? "true" : undefined}
                   className={`tile concept-card flex flex-col gap-3.5 p-5 ${isRejected ? "opacity-55" : ""}`}
                 >
@@ -275,8 +281,15 @@ export default async function BriefPage({
                       ) : null}
                       {kindLabel[c.kind] ?? c.kind}
                     </span>
-                    <span className="truncate text-[11px] text-muted">
-                      {angleLabel(d.angle)}
+                    <span className="flex min-w-0 items-center gap-2">
+                      {labTests.get(c.id) ? (
+                        <span className="shrink-0 rounded-full border border-line px-2 py-0.5 text-[10px] font-semibold text-ink" title="A/B copy tests on this idea">
+                          A/B{labTests.get(c.id)!.winner ? ` · ${labTests.get(c.id)!.winner} won` : ""}
+                        </span>
+                      ) : null}
+                      <span className="truncate text-[11px] text-muted">
+                        {angleLabel(d.angle)}
+                      </span>
                     </span>
                   </div>
 
@@ -406,6 +419,14 @@ export default async function BriefPage({
                         )}
                       </>
                     )}
+                    {labOn && !isRejected ? (
+                      <Link
+                        href={`/briefs/${brief.id}/copy-lab/${c.id}`}
+                        className="inline-flex h-11 items-center gap-1.5 px-1 text-[12px] font-semibold text-orange hover:underline"
+                      >
+                        <SplitIcon width={15} height={15} /> A/B copy
+                      </Link>
+                    ) : null}
                     <span className="ml-auto text-[11px] text-muted">
                       {c.model ?? ""}
                     </span>

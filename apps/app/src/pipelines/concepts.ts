@@ -39,7 +39,7 @@ const SPEC_PLATFORM: Record<string, Platform> = {
 };
 
 /** Tightest copy limits per brief platform across all its placements. */
-function limitsFor(platforms: string[]): Record<string, PlatformTextLimits> {
+export function limitsFor(platforms: string[]): Record<string, PlatformTextLimits> {
   const out: Record<string, PlatformTextLimits> = {};
   for (const p of platforms) {
     const spec = SPEC_PLATFORM[p];
