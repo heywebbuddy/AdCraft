@@ -131,6 +131,8 @@ export default async function BillingPage({ searchParams }: { searchParams: Prom
           <section className="panel flex flex-col gap-2 p-5 text-[13px]">
             <span className="eyebrow">What things cost</span>
             <div className="flex justify-between"><span>Concept set (10 hooks with copy)</span><span className="tabular font-semibold">{CREDIT_COSTS.concepts}</span></div>
+            <div className="flex justify-between"><span>A/B copy test (3 challengers)</span><span className="tabular font-semibold">{CREDIT_COSTS.copyTest}</span></div>
+            <div className="flex justify-between"><span>Competitor ad teardown</span><span className="tabular font-semibold">{CREDIT_COSTS.teardown}</span></div>
             <div className="flex justify-between"><span>Static ad, every size</span><span className="tabular font-semibold">{CREDIT_COSTS.staticAd}</span></div>
             <div className="flex justify-between"><span>Product video, 15 s</span><span className="tabular font-semibold">{CREDIT_COSTS.productVideo15s}</span></div>
             <div className="flex justify-between"><span>UGC video, 30 s</span><span className="tabular font-semibold">{CREDIT_COSTS.ugcVideo30s}</span></div>

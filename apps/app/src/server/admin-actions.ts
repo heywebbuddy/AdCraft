@@ -254,6 +254,8 @@ function f(fd: FormData, plan: PlanId): PlanFeatures {
     video: fd.get(`${plan}:video`) === "on",
     ugc: fd.get(`${plan}:ugc`) === "on",
     publishing: fd.get(`${plan}:publishing`) === "on",
+    copyLab: fd.get(`${plan}:copyLab`) === "on",
+    teardown: fd.get(`${plan}:teardown`) === "on",
   };
 }
 

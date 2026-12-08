@@ -15,6 +15,8 @@ const FEATURES: Array<[keyof PlanFeatures, string]> = [
   ["video", "Product video"],
   ["ugc", "UGC presenter video"],
   ["publishing", "Publishing to ad platforms"],
+  ["copyLab", "A/B copy lab"],
+  ["teardown", "Competitor ad teardown"],
 ];
 
 export default async function AdminSettingsPage({ searchParams }: { searchParams: Promise<{ ok?: string; error?: string }> }) {

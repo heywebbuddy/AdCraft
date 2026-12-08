@@ -10,7 +10,15 @@ import type { PlanId } from "./billing";
  * exactly like today.
  */
 
-export type PlanFeatures = { video: boolean; ugc: boolean; publishing: boolean };
+export type PlanFeatures = {
+  video: boolean;
+  ugc: boolean;
+  publishing: boolean;
+  /** A/B copy lab on ad ideas (v1.1). */
+  copyLab: boolean;
+  /** Competitor ad teardowns (v1.1). */
+  teardown: boolean;
+};
 
 export type Guardrails = {
   /** Default daily-budget threshold (major units) above which non-owners publish paused. null = off. */
@@ -45,9 +53,9 @@ export const DEFAULT_SETTINGS: PlatformSettings = {
   signupsEnabled: true,
   trialCredits: 10,
   planFeatures: {
-    starter: { video: true, ugc: true, publishing: true },
-    studio: { video: true, ugc: true, publishing: true },
-    agency: { video: true, ugc: true, publishing: true },
+    starter: { video: true, ugc: true, publishing: true, copyLab: true, teardown: true },
+    studio: { video: true, ugc: true, publishing: true, copyLab: true, teardown: true },
+    agency: { video: true, ugc: true, publishing: true, copyLab: true, teardown: true },
   },
 };
 
