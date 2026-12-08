@@ -26,8 +26,9 @@ const nextConfig: NextConfig = {
         source: "/:path*",
         headers: [
           { key: "X-Content-Type-Options", value: "nosniff" },
-          { key: "X-Frame-Options", value: "SAMEORIGIN" },
-          { key: "Content-Security-Policy", value: "frame-ancestors 'self'" },
+          // Same-origin framing plus CodeCanyon's Live Preview (codecanyon.net -> preview.codecanyon.net),
+          // which shows the demo in an iframe. No X-Frame-Options: it cannot name another origin.
+          { key: "Content-Security-Policy", value: "frame-ancestors 'self' https://codecanyon.net https://preview.codecanyon.net" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
           { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=(), payment=(), interest-cohort=()" },
           { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
