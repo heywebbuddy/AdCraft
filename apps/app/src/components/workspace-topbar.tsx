@@ -10,6 +10,7 @@ import { FullscreenToggle } from "./fullscreen-toggle";
 const destinations: Array<{ name: string; href: string; match?: string; group: string }> = [
   { name: "Overview", href: "/dashboard", group: "Workspace" },
   { name: "Briefs", href: "/briefs", group: "Create" },
+  { name: "Ad teardown", href: "/teardowns", group: "Create" },
   { name: "New static ad", href: "/briefs/new?format=static", group: "Create" },
   { name: "New product video", href: "/briefs/new?format=video", group: "Create" },
   { name: "Character studio", href: "/characters", group: "Create" },
@@ -22,6 +23,7 @@ const destinations: Array<{ name: string; href: string; match?: string; group: s
   { name: "Product library", href: "/library", group: "Assets" },
   { name: "Brand kits", href: "/brands", group: "Assets" },
   { name: "Campaigns", href: "/campaigns", group: "Distribution" },
+  { name: "Campaign calendar", href: "/campaigns/calendar", group: "Distribution" },
   { name: "Performance", href: "/performance", group: "Distribution" },
   { name: "Team members", href: "/settings/team", group: "Settings" },
   { name: "Templates", href: "/settings/templates", group: "Settings" },

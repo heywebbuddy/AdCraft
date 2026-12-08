@@ -1,7 +1,7 @@
 import { PageHeader } from "@/components/workspace-ui";
 import { SandboxBanner } from "@/components/sandbox-banner";
 import Link from "next/link";
-import { PlusIcon } from "@/components/icons";
+import { CalendarIcon, PlusIcon } from "@/components/icons";
 import { PLATFORM_COVERS } from "@adcraft/ads";
 import { requireOrg } from "@/server/org";
 import { listCampaigns, platformCards } from "@/server/ads";
@@ -60,11 +60,16 @@ export default async function CampaignsPage({
         title="Campaigns"
         description="Manage your ad accounts and campaigns across every connected platform."
         actions={
-          connectedCount > 0 && canEdit ? (
-            <Link href="/campaigns/new" className="btn btn-orange">
-              <PlusIcon width={15} height={15} /> New campaign
+          <>
+            <Link href="/campaigns/calendar" className="btn btn-outline">
+              <CalendarIcon width={15} height={15} /> Calendar
             </Link>
-          ) : undefined
+            {connectedCount > 0 && canEdit ? (
+              <Link href="/campaigns/new" className="btn btn-orange">
+                <PlusIcon width={15} height={15} /> New campaign
+              </Link>
+            ) : null}
+          </>
         }
       />
       <div className="campaign-summary">

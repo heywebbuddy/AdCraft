@@ -109,6 +109,8 @@ export type CampaignListItem = {
   lastSyncedAt: Date | null;
   createdAt: Date;
   error: string | null;
+  /** Start/end as stored on the campaign (ISO strings); absent = starts on publish, runs until stopped. */
+  schedule: { startAt?: string; endAt?: string };
 };
 
 export type AdDetail = {
@@ -267,6 +269,7 @@ export async function listCampaigns(orgId: string, brandId: string | null): Prom
       lastSyncedAt: c.lastSyncedAt,
       createdAt: c.createdAt,
       error: raw.error ?? null,
+      schedule: raw.schedule ?? {},
     };
   });
 }
