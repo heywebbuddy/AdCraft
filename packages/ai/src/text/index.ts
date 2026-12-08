@@ -39,3 +39,26 @@ export async function generateConceptsWith(brief: ConceptBrief, modelId?: string
   if (spec.provider === "anthropic") return generateConcepts(brief, { model: apiModelName(spec), onConcept });
   return generateConceptsOpenAI(brief, spec, onConcept);
 }
+export { connectedTextModel, generateStructuredText, isTextSpecConnected, type StructuredTextRequest } from "./structured";
+export {
+  generateCopyLabWith,
+  sampleCopyLab,
+  tidyCopyLab,
+  copyLabPrompt,
+  fitCopy,
+  CopyLabSchema,
+  COPY_LAB_LEVERS,
+  type CopyLabOutput,
+  type CopyLabChallenger,
+  type CopyLabRequest,
+} from "./copy-lab";
+export {
+  generateTeardownWith,
+  sampleTeardown,
+  tidyTeardown,
+  teardownOverall,
+  teardownPrompt,
+  TeardownSchema,
+  type TeardownOutput,
+  type TeardownRequest,
+} from "./teardown";
