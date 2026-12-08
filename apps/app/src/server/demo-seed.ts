@@ -8,6 +8,8 @@ import {
   dbReady,
   adAccounts,
   adSets,
+  adTeardowns,
+  copyTests,
   adminNotes,
   ads,
   apiKeys,
@@ -37,6 +39,8 @@ import {
   variants,
   type BrandKitData,
   type ConceptData,
+  type CopyTestData,
+  type TeardownAnalysis,
 } from "@adcraft/db";
 import { getStorage, mimeFromExt, objectKey } from "@adcraft/storage";
 import { getPlacement } from "@adcraft/specs";
@@ -64,7 +68,8 @@ import { PLANS, type PlanId } from "./billing";
  * nothing behind but a few stored files.
  */
 
-export const DEMO_SEED_VERSION = 1;
+/** 2: adds the v1.1 copy-lab test and competitor teardowns (finishStudio step 4). */
+export const DEMO_SEED_VERSION = 2;
 export const DEMO_STUDIO_SLUG = "demo-eclat-skin";
 
 const DAY = 86_400_000;
@@ -923,6 +928,10 @@ async function finishStudio(orgId: string): Promise<boolean> {
     `);
   }
 
+  // 4. The v1.1 labs: one A/B copy test and two competitor teardowns (added in seed version 2,
+  //    so an existing demo world picks them up on its next start).
+  await seedLabs(orgId);
+
   // Sizes with no finished render yet.
   const [{ failedRenders }] = await db
     .select({ failedRenders: sql<number>`count(*)::int` })
@@ -934,6 +943,164 @@ async function finishStudio(orgId: string): Promise<boolean> {
     return false;
   }
   return true;
+}
+
+/** Hand-written v1.1 lab content for the demo brand. Idempotent: skipped once present. */
+async function seedLabs(orgId: string): Promise<void> {
+  const [{ tests }] = await db.select({ tests: sql<number>`count(*)::int` }).from(copyTests).where(eq(copyTests.orgId, orgId));
+  const [{ teardowns }] = await db.select({ teardowns: sql<number>`count(*)::int` }).from(adTeardowns).where(eq(adTeardowns.orgId, orgId));
+  const [brand] = await db.select({ id: brands.id }).from(brands).where(eq(brands.orgId, orgId)).limit(1);
+  const [owner] = await db.select({ userId: memberships.userId }).from(memberships).where(and(eq(memberships.orgId, orgId), eq(memberships.role, "owner"))).limit(1);
+  const ownerId = owner?.userId ?? null;
+
+  if (!tests) {
+    const [concept] = await db
+      .select()
+      .from(concepts)
+      .where(and(eq(concepts.orgId, orgId), eq(concepts.title, "Glass-skin glow")))
+      .limit(1);
+    if (concept) {
+      const d = concept.data;
+      const data: CopyTestData = {
+        control: {
+          hook: d.hook,
+          headline: d.headline,
+          primaryText: d.primaryText,
+          cta: d.cta,
+          score: 6.8,
+          note: "A clear sensory promise, but the primary text spends its words on credentials and runs past the 100-character limit.",
+        },
+        challengers: [
+          {
+            key: "B",
+            lever: "urgency",
+            hypothesis: "Putting the GLOW15 offer in the headline may lift conversion with warm audiences who already know the brand.",
+            hook: "Your summer glow starts with two drops.",
+            headline: "15% off your first glow",
+            primaryText: "Two drops of Radiance Serum, morning and night. Use GLOW15 for 15% off your first order.",
+            cta: "Shop the serum",
+            score: 7.4,
+          },
+          {
+            key: "C",
+            lever: "social proof",
+            hypothesis: "Borrowing the creator line that tested best may build trust faster than a list of features.",
+            hook: "The vitamin C serum people actually finish.",
+            headline: "The serum people finish",
+            primaryText: "No sting, no penny smell. Two drops and skin that looks awake. Dermatologist-tested.",
+            cta: "Find your glow",
+            score: 7.9,
+          },
+          {
+            key: "D",
+            lever: "curiosity",
+            hypothesis: "Opening on a familiar frustration may stop people who gave up on vitamin C before.",
+            hook: "Why does vitamin C usually sting?",
+            headline: "Vitamin C, minus the sting",
+            primaryText: "Most vitamin C serums sting. Ours pairs it with niacinamide for a calmer glow.",
+            cta: "Shop the serum",
+            score: 7.1,
+          },
+        ],
+        recommendation: "Back C: it keeps the sensory promise and answers the main doubt about vitamin C. Run B beside it for people who respond to GLOW15.",
+        focus: "keep the GLOW15 offer in play",
+        limits: { headline: 40, primaryText: 100, description: 30 },
+      };
+      await db.insert(copyTests).values({ orgId, conceptId: concept.id, createdBy: ownerId, data, model: "claude-opus-5", createdAt: daysAgo(2, 15), updatedAt: daysAgo(2, 15) });
+    }
+  }
+
+  if (!teardowns && brand) {
+    const night: TeardownAnalysis = {
+      summary: "A night-cream ad that opens on a familiar pain, stacks authority and social proof, then closes on a time-limited discount. It sells relief and urgency rather than the product itself.",
+      hook: { text: "Still waking up with tight, flaky skin?", type: "pain-point question" },
+      angle: "problem/solution",
+      offer: "25% off the first order, this week only",
+      cta: "Shop now",
+      audience: "Someone with dry skin who has tried a few night creams and still wakes up uncomfortable.",
+      emotionalTriggers: ["frustration", "relief", "fear of missing out"],
+      proof: ["unsourced '#1' claim", "dermatologist-developed", "100,000+ customers"],
+      scores: { hook: 8, clarity: 7, offer: 7, proof: 5, cta: 5 },
+      strengths: [
+        "The opening question names a pain the audience feels every morning.",
+        "Three proof points in one line make the brand feel established.",
+        "A clear, time-boxed discount gives a reason to act now.",
+      ],
+      weaknesses: [
+        "'#1 night cream' has no source, so it reads as hype.",
+        "It never says what is in it or how it works: no ingredient story.",
+        "The discount leads, which trains buyers to wait for the next sale.",
+        "A generic 'Shop now' with no picture of the outcome.",
+      ],
+      counterAngles: [
+        { angle: "ingredient story", hook: "Ceramides first. Glow second.", headline: "Ceramides your barrier can feel", why: "Answers the missing 'how it works' with a real ingredient the rival never names." },
+        { angle: "morning payoff", hook: "Wake up to skin that feels like skin.", headline: "Skin that feels like skin by 7am", why: "Uses the same morning pain but shows the outcome, in our own do-say language." },
+        { angle: "no-hype trust", hook: "No #1 claims. Just dermatologist-tested comfort.", headline: "Tested by derms, not by hype", why: "Turns the rival's unsourced claim into our advantage without naming them." },
+      ],
+      counterBrief: {
+        title: "Daily Glow Cream: morning comfort counter-campaign",
+        objective: "conversion",
+        audience: "Dry-skinned 25–40s who wake up tight and are tired of night creams that promise more than they deliver.",
+        offer: "Daily Glow Cream: ceramide moisture with a dewy, never greasy finish.",
+        keyMessage: "Comfort you can feel in the morning, explained by ingredients, not hype.",
+        tone: "Warm, confident, sensory",
+        constraints: ["Never name or mention the competitor.", "Say 'dermatologist-tested', never 'clinically proven'.", "No discount in the headline."],
+      },
+    };
+    const sun: TeardownAnalysis = {
+      summary: "A creator-style sunscreen ad that rides a relatable POV hook and two feature claims, then sends people to a link in bio with no offer or proof.",
+      hook: { text: "POV: you finally found a sunscreen with no white cast", type: "POV / relatable" },
+      angle: "objection handling",
+      offer: "No explicit offer",
+      cta: "Link in bio",
+      audience: "Younger buyers with deeper skin tones who have given up on mineral sunscreen because of the cast.",
+      emotionalTriggers: ["relief", "belonging"],
+      proof: [],
+      scores: { hook: 7, clarity: 6, offer: 3, proof: 3, cta: 4 },
+      strengths: ["The POV hook feels native to the feed.", "It goes straight at the biggest objection to mineral SPF."],
+      weaknesses: ["No proof that the cast really disappears: nothing is shown.", "No offer or reason to buy today.", "'Link in bio' adds a step and loses people."],
+      counterAngles: [
+        { angle: "show, don't tell", hook: "Rubbed in on six skin tones. Watch.", headline: "No cast. See for yourself.", why: "Proves the claim the rival only states." },
+        { angle: "feel", hook: "Zinc that disappears. Protection that doesn't.", headline: "SPF you'll forget you're wearing", why: "Adds the texture benefit the rival skips." },
+        { angle: "daily ritual", hook: "The last step that takes five seconds.", headline: "Your 5-second last step", why: "Positions SPF as an easy habit, not a beach-only product." },
+      ],
+      counterBrief: {
+        title: "Mineral SPF 40: proof-first creator ads",
+        objective: "awareness",
+        audience: "Active 20–35s, especially deeper skin tones, who skip sunscreen because it leaves a cast.",
+        offer: "Zinc-only daily sunscreen with no white cast.",
+        keyMessage: "Show the no-cast finish on real skin instead of claiming it.",
+        tone: "Playful, sunny",
+        constraints: ["Never name or mention the competitor.", "Show the product on at least three skin tones."],
+      },
+    };
+    await db.insert(adTeardowns).values([
+      {
+        orgId,
+        brandId: brand.id,
+        createdBy: ownerId,
+        competitor: "Brightmoor Skin",
+        platform: "instagram",
+        adText: "Still waking up with tight, flaky skin? 🌙\n\nOur Overnight Recovery Balm is the #1 night cream for dry skin. Dermatologist-developed. Loved by 100,000+ customers.\n\nGet 25% off your first order this week only.\n\nShop now →",
+        analysis: night,
+        model: "claude-opus-5",
+        createdAt: daysAgo(3, 16),
+        updatedAt: daysAgo(3, 16),
+      },
+      {
+        orgId,
+        brandId: brand.id,
+        createdBy: ownerId,
+        competitor: "Sunday Shade Co.",
+        platform: "tiktok",
+        adText: "POV: you finally found a sunscreen with no white cast 😮‍💨\nLightweight, reef-friendly, SPF 50.\nLink in bio.",
+        analysis: sun,
+        model: "claude-opus-5",
+        createdAt: daysAgo(6, 11),
+        updatedAt: daysAgo(6, 11),
+      },
+    ]);
+  }
 }
 
 // ---------------------------------------------------------------------------------------
