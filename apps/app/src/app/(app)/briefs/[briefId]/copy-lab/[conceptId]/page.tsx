@@ -259,7 +259,7 @@ function TestBlock({
               <div className="flex items-center justify-between gap-2">
                 <span className="flex items-center gap-2">
                   <span className={`inline-flex h-7 w-7 items-center justify-center rounded-full text-[12px] font-semibold ${c.key === CONTROL_KEY ? "bg-ink text-paper" : "bg-well text-ink"}`}>{c.key}</span>
-                  <span className="rounded-full bg-well px-2.5 py-1 text-[11px] font-semibold capitalize">{c.lever}</span>
+                  <span className="rounded-full bg-well px-2.5 py-1 text-[11px] font-semibold">{c.lever ? c.lever[0]!.toUpperCase() + c.lever.slice(1) : c.lever}</span>
                 </span>
                 {winner ? (
                   <span className="inline-flex items-center gap-1 rounded-full bg-orange px-2.5 py-1 text-[11px] font-semibold text-white">

@@ -764,6 +764,7 @@ async function buildStudio(tx: Tx, assetsDir: string, ownerId: string, adminId: 
   ];
   for (const cmp of plan) {
     const campaignId = randomUUID();
+    const runDays = DEMO_CAMPAIGN_DAYS[cmp.name];
     const setId = randomUUID();
     const placements = [...new Set(cmp.ads.map((a) => a.placementId))];
     const targeting = { countries: ["US", "GB"], ageMin: 22, ageMax: 45, genders: ["female"], interests: ["Skincare", "Clean beauty", "Sephora"] };
@@ -782,7 +783,7 @@ async function buildStudio(tx: Tx, assetsDir: string, ownerId: string, adminId: 
         objective: cmp.objective,
         targeting,
         placements,
-        schedule: { startAt: daysAgo(cmp.ageDays).toISOString() },
+        schedule: { startAt: daysAgo(cmp.ageDays).toISOString(), ...(runDays ? { endAt: new Date(daysAgo(cmp.ageDays).getTime() + runDays * DAY).toISOString() } : {}) },
         currency: "USD",
         brandId,
         extra: { brandName: "Éclat Skin" },
@@ -945,8 +946,27 @@ async function finishStudio(orgId: string): Promise<boolean> {
   return true;
 }
 
+/** Fixed-length demo campaigns (days from their start); the rest run until stopped. Shown on the calendar. */
+const DEMO_CAMPAIGN_DAYS: Record<string, number> = {
+  "Radiance Serum — Summer launch": 36,
+  "SPF 40 — Beach season": 28,
+  "Lip Mask — Holiday teaser": 22,
+};
+
 /** Hand-written v1.1 lab content for the demo brand. Idempotent: skipped once present. */
 async function seedLabs(orgId: string): Promise<void> {
+  // A world seeded before v1.1 has no end dates; give the fixed-length campaigns theirs once.
+  for (const row of await db.select({ id: campaigns.id, name: campaigns.name, raw: campaigns.raw, createdAt: campaigns.createdAt }).from(campaigns).where(eq(campaigns.orgId, orgId))) {
+    const runDays = DEMO_CAMPAIGN_DAYS[row.name];
+    const raw = (row.raw ?? {}) as { schedule?: { startAt?: string; endAt?: string } };
+    if (!runDays || raw.schedule?.endAt) continue;
+    const start = raw.schedule?.startAt ? new Date(raw.schedule.startAt) : row.createdAt;
+    await db
+      .update(campaigns)
+      .set({ raw: { ...raw, schedule: { ...raw.schedule, startAt: start.toISOString(), endAt: new Date(start.getTime() + runDays * DAY).toISOString() } } })
+      .where(eq(campaigns.id, row.id));
+  }
+
   const [{ tests }] = await db.select({ tests: sql<number>`count(*)::int` }).from(copyTests).where(eq(copyTests.orgId, orgId));
   const [{ teardowns }] = await db.select({ teardowns: sql<number>`count(*)::int` }).from(adTeardowns).where(eq(adTeardowns.orgId, orgId));
   const [brand] = await db.select({ id: brands.id }).from(brands).where(eq(brands.orgId, orgId)).limit(1);

@@ -104,7 +104,11 @@ test("without a text model the copy lab returns labelled samples that fit the li
     assert.ok(c.primaryText.length <= 125, c.primaryText);
   }
   assert.match(result.output.recommendation, /Sample/);
+  assert.match(result.output.recommendation, /C \(benefit-led\)/, "the sample pick names the top-scoring challenger by its letter");
   CopyLabSchema.parse(sampleCopyLab(COPY).output);
+  // An offer that repeats the control's first sentence is not written twice.
+  const echo = sampleCopyLab({ ...COPY, brief: { ...COPY.brief, offer: "Ceramides and oat calm tight, flaky skin." } }).output.challengers[1]!;
+  assert.equal(echo.primaryText.split("Ceramides and oat").length - 1, 1, echo.primaryText);
 });
 
 test("teardown scores are clamped, counter-angles capped at three, and the overall is the mean", () => {

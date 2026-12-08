@@ -16,7 +16,7 @@ const BAR: Record<Platform, string> = {
   tiktok: "bg-[#e3f5f4] text-[#0f6b66] border-[#bfe6e3]",
   google: "bg-[#fdf3dc] text-[#8a5a00] border-[#f2dca6]",
 };
-const MAX_LANES = 4;
+const MAX_LANES = 6;
 const WEEKDAYS = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 
 const fmtDay = (d: Date) => d.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
@@ -102,7 +102,7 @@ export default async function CampaignCalendarPage({ searchParams }: { searchPar
               const bars = layoutWeek(week, campaigns);
               const shown = bars.filter((b) => b.lane < MAX_LANES);
               const hidden = bars.length - shown.length;
-              const lanes = Math.max(1, Math.min(MAX_LANES, ...shown.map((b) => b.lane + 1)));
+              const lanes = Math.max(1, ...shown.map((b) => b.lane + 1));
               return (
                 <div key={week[0]!.toISOString()} className="relative border-b border-line last:border-b-0">
                   <div className="pointer-events-none absolute inset-0 grid grid-cols-7">

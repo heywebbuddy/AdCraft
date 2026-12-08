@@ -165,7 +165,10 @@ export function sampleCopyLab(req: CopyLabRequest): GenerationResult<CopyLabOutp
       hypothesis: "Leading with the outcome the audience wants, before the product, may lift conversion for colder audiences.",
       hook: offer ? firstSentence(offer) : c.hook,
       headline: offer ? firstSentence(offer) : c.headline,
-      primaryText: `${offer ? `${firstSentence(offer)} ` : ""}${firstSentence(c.primaryText)}`,
+      primaryText:
+        offer && firstSentence(offer).toLowerCase() !== firstSentence(c.primaryText).toLowerCase()
+          ? `${firstSentence(offer)} ${firstSentence(c.primaryText)}`
+          : `${firstSentence(c.primaryText)} Feel the difference from the first use.`,
       description: c.description ?? "",
       cta: c.cta,
       score: 7.2,
@@ -191,12 +194,14 @@ export function sampleCopyLab(req: CopyLabRequest): GenerationResult<CopyLabOutp
       score: 6.1,
     },
   ];
+  const challengers = templates.slice(0, Math.max(1, Math.min(req.count, templates.length)));
+  const best = challengers.reduce((top, v, i) => (v.score > challengers[top]!.score ? i : top), 0);
   const output = tidyCopyLab(
     {
       controlScore: 6.5,
       controlNote: "Sample assessment: a clear promise; the opening line could work harder to stop the scroll.",
-      challengers: templates.slice(0, Math.max(1, Math.min(req.count, templates.length))),
-      recommendation: "Sample output — connect a text model for real challengers and scores. On these samples, B (benefit-led) is the one to test first.",
+      challengers,
+      recommendation: `Sample output — connect a text model for real challengers and scores. On these samples, ${String.fromCharCode(66 + best)} (${challengers[best]!.lever}) is the one to test first.`,
     },
     req,
   );

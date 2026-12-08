@@ -25,12 +25,17 @@ function tone(n: number) {
   return n >= 7 ? "#3f7a55" : n >= 5 ? "var(--ink)" : "#b4382a";
 }
 
+/** "fear of missing out" → "Fear of missing out" (CSS capitalize would title-case every word). */
+function sentence(s: string) {
+  return s ? s[0]!.toUpperCase() + s.slice(1) : s;
+}
+
 function Chips({ items, empty }: { items: string[]; empty: string }) {
   if (!items.length) return <span className="text-[13px] text-muted">{empty}</span>;
   return (
     <div className="flex flex-wrap gap-1.5">
       {items.map((t) => (
-        <span key={t} className="rounded-full bg-well px-2.5 py-1 text-[11px] font-medium capitalize text-ink">{t}</span>
+        <span key={t} className="rounded-full bg-well px-2.5 py-1 text-[11px] font-medium text-ink">{sentence(t)}</span>
       ))}
     </div>
   );
@@ -122,7 +127,7 @@ export default async function TeardownPage({ params }: { params: Promise<{ teard
               <p className="m-0 font-serif text-[22px] italic leading-[1.2]">“{a.hook.text}”</p>
             </div>
             <dl className="m-0 grid gap-x-8 gap-y-4 text-[13px] md:grid-cols-2">
-              <div className="flex flex-col gap-0.5"><dt className="eyebrow">Angle</dt><dd className="m-0 capitalize">{a.angle}</dd></div>
+              <div className="flex flex-col gap-0.5"><dt className="eyebrow">Angle</dt><dd className="m-0">{sentence(a.angle)}</dd></div>
               <div className="flex flex-col gap-0.5"><dt className="eyebrow">Offer</dt><dd className="m-0">{a.offer}</dd></div>
               <div className="flex flex-col gap-0.5"><dt className="eyebrow">Call to action</dt><dd className="m-0">{a.cta}</dd></div>
               <div className="flex flex-col gap-0.5"><dt className="eyebrow">Audience</dt><dd className="m-0">{a.audience}</dd></div>
@@ -159,7 +164,7 @@ export default async function TeardownPage({ params }: { params: Promise<{ teard
             <div className="grid gap-4 md:grid-cols-3">
               {a.counterAngles.map((c, i) => (
                 <article key={i} className="tile flex flex-col gap-2.5 p-4">
-                  <span className="self-start rounded-full bg-well px-2.5 py-1 text-[11px] font-semibold capitalize">{c.angle}</span>
+                  <span className="self-start rounded-full bg-well px-2.5 py-1 text-[11px] font-semibold">{sentence(c.angle)}</span>
                   <p className="m-0 font-serif text-[19px] italic leading-[1.2]">{c.hook}</p>
                   <span className="text-[13px] font-semibold">{c.headline}</span>
                   <p className="m-0 mt-auto border-t border-line pt-2.5 text-[12px] text-muted">{c.why}</p>
@@ -186,7 +191,7 @@ export default async function TeardownPage({ params }: { params: Promise<{ teard
                 <div className="flex flex-col gap-1">
                   <dt className="eyebrow">Rules</dt>
                   <dd className="m-0">
-                    <ul className="m-0 flex flex-col gap-1 pl-4">
+                    <ul className="m-0 flex list-disc flex-col gap-1 pl-4">
                       {a.counterBrief.constraints.map((c) => <li key={c}>{c}</li>)}
                     </ul>
                   </dd>
