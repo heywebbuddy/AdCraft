@@ -4,6 +4,16 @@ AI ad creation, product videos and UGC stories in one Next.js application.
 Start with [the buyer guide](documentation/index.html) for setup, provider keys,
 billing, deployment and troubleshooting.
 
+## What's new in 1.1.0
+
+- **A/B copy lab**: three AI challengers per ad idea, compared side by side with platform character limits; pick a winner or save a challenger as a new idea.
+- **Competitor ad teardown**: paste a rival ad for a scorecard, weak spots, three counter-angles and a one-click counter-brief.
+- **Campaign calendar**: every campaign across Meta, TikTok and Google on a month view.
+
+Upgrading from 1.0.0: replace the source, run `pnpm install --frozen-lockfile`, then
+`pnpm --filter @adcraft/db db:migrate` (Docker applies the migration on start). See `CHANGELOG.md`
+and the "New in 1.1" section of the buyer guide.
+
 ## Quick start
 
 Requirements: Node.js 22 or newer and pnpm 9.15.9.

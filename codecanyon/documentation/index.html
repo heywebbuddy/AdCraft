@@ -63,7 +63,7 @@
 <div class="wrap">
   <nav>
     <div class="mark"><span class="s">&#10033;</span>adcraft<span class="d">.</span></div>
-    <div class="ver">Documentation &middot; v1.0.0</div>
+    <div class="ver">Documentation &middot; v1.1.0</div>
     <ol>
       <div class="grp">Start</div>
       <li><a href="#about">What this is</a></li>
@@ -71,6 +71,7 @@
       <li><a href="#install">Install locally</a></li>
       <li><a href="#firstrun">Your first ad</a></li>
       <li><a href="#walkthrough">Feature walkthrough</a></li>
+      <li><a href="#whatsnew">New in 1.1: how to use</a></li>
       <div class="grp">Configure</div>
       <li><a href="#env">Environment keys</a></li>
       <li><a href="#providers">AI providers</a></li>
@@ -90,6 +91,7 @@
       <li><a href="#licensing">Third-party licensing</a></li>
       <li><a href="#trouble">Troubleshooting</a></li>
       <li><a href="#support">Support</a></li>
+      <li><a href="#changelog">Changelog</a></li>
     </ol>
   </nav>
 
@@ -212,6 +214,18 @@ pnpm install --frozen-lockfile</code></pre>
         <figure><img src="images/concepts.jpg" alt="Eight ad ideas"><figcaption>Briefs &mdash; <b>Eight ad ideas</b></figcaption></figure>
       </div>
       <div class="tourstep">
+        <span class="where">Briefs &rarr; A/B copy</span>
+        <h3>A/B copy lab <small style="font-size:12px;color:var(--orange-text);font-weight:650">NEW IN 1.1</small></h3>
+        <p>Open <strong>A/B copy</strong> on any idea. Its current copy is version A; the text model writes three challengers, each pulling a different persuasion lever (urgency, social proof, curiosity&hellip;), with a predicted score and the reasoning. All four sit side by side with character counts against the brief&rsquo;s platform limits. <strong>Pick winner</strong> writes that copy back to the idea; <strong>Save as new idea</strong> adds a challenger to the brief so both versions can become ads and be split-tested in a campaign.</p>
+        <figure><img src="images/copy-lab.jpg" alt="A/B copy lab"><figcaption>Briefs &mdash; <b>A/B copy lab</b></figcaption></figure>
+      </div>
+      <div class="tourstep">
+        <span class="where">Ad teardown</span>
+        <h3>Competitor ad teardown <small style="font-size:12px;color:var(--orange-text);font-weight:650">NEW IN 1.1</small></h3>
+        <p>Paste a competitor&rsquo;s ad, and optionally its landing page address. The teardown names the hook, angle, offer, call to action, audience, emotional triggers and proof, scores five parts out of ten, lists strengths and weak spots, and writes three counter-angles for your own brand. <strong>Write the counter-brief</strong> opens the brief form pre-filled, so the next ideas go straight after the gaps the competitor leaves open. Every teardown is saved per brand.</p>
+        <figure><img src="images/teardown.jpg" alt="Competitor ad teardown"><figcaption>Ad teardown &mdash; <b>Teardown result</b></figcaption></figure>
+      </div>
+      <div class="tourstep">
         <span class="where">Ads</span>
         <h3>A finished image ad</h3>
         <p>One idea rendered in every size the brief asked for. Switch sizes with the ratio tabs. The panel on the right offers approval, a share link for a client, a variant, a refinement instruction to regenerate the picture, and a download of every size as a ZIP.</p>
@@ -260,6 +274,12 @@ pnpm install --frozen-lockfile</code></pre>
         <figure><img src="images/campaigns.jpg" alt="Campaigns"><figcaption>Campaigns &mdash; <b>Campaigns</b></figcaption></figure>
       </div>
       <div class="tourstep">
+        <span class="where">Campaigns &rarr; Calendar</span>
+        <h3>Campaign calendar <small style="font-size:12px;color:var(--orange-text);font-weight:650">NEW IN 1.1</small></h3>
+        <p>A month view of every published campaign across Meta, TikTok and Google, drawn from the start and end dates set in the campaign builder. Filter by platform, step between months, and click a bar to open the campaign. On a phone the same month shows as an agenda list.</p>
+        <figure><img src="images/calendar.jpg" alt="Campaign calendar"><figcaption>Campaigns &mdash; <b>Campaign calendar</b></figcaption></figure>
+      </div>
+      <div class="tourstep">
         <span class="where">Performance</span>
         <h3>Performance</h3>
         <p>Spend, impressions, clicks, CTR, CPA and ROAS per campaign and per creative, synced hourly. Fatigue alerts flag ads whose performance is sliding, with one click to open a fresh brief pre-filled from the winner, or to pause.</p>
@@ -301,6 +321,48 @@ pnpm install --frozen-lockfile</code></pre>
         <p>Platform-wide: organisations, users, billing, provider health, cost per model, the AI model catalogue, recorded errors, the audit log and feature flags. Available to any address listed in <code>ADMIN_EMAILS</code>.</p>
         <figure><img src="images/admin.jpg" alt="Admin console"><figcaption>Admin &mdash; <b>Admin console</b></figcaption></figure>
       </div>
+    </section>
+
+    <section id="whatsnew">
+      <h2>New in 1.1: how to use</h2>
+      <p>Version 1.1 adds three features. Both AI features use the text model you already run for ad ideas (<strong>Admin &rarr; Models</strong>), so no new keys or accounts are needed. Without a text key they return clearly labelled sample output, free of charge, so every screen can be tried.</p>
+
+      <h3>A/B copy lab</h3>
+      <ol>
+        <li>Open a brief and find an idea. Press <strong>A/B copy</strong> at the bottom of its card.</li>
+        <li>Optionally type a direction for the challengers, for example &ldquo;lean on the seven-day promise&rdquo;.</li>
+        <li>Press <strong>Write 3 challengers</strong>. Each test costs <code>CREDIT_COSTS.copyTest</code> credits (1 by default); the credits are reserved first and refunded if the model fails.</li>
+        <li>Compare the four versions. Counts turn red when a field is over the tightest limit of the brief&rsquo;s platforms. The <em>Model&rsquo;s pick</em> line says which version it would back.</li>
+        <li>Press <strong>Pick winner</strong> to write that copy into the idea (the old copy stays in the test as version A), or <strong>Save as new idea</strong> to keep both. Then use <strong>Make the ad</strong> as usual.</li>
+      </ol>
+      <p>Every test is kept under <em>Earlier tests</em> on the same page, and the idea card on the brief shows an <code>A/B</code> badge with the winner.</p>
+
+      <h3>Competitor ad teardown</h3>
+      <ol>
+        <li>Open <strong>Ad teardown</strong> in the left-hand navigation. Teardowns belong to the brand selected in the brand switcher.</li>
+        <li>Paste the competitor ad&rsquo;s copy (headline, primary text and call to action). Add the competitor&rsquo;s name, where you saw it and, optionally, the landing page address. <strong>Try an example</strong> fills in a fictional ad.</li>
+        <li>Press <strong>Tear it down</strong>. A teardown costs <code>CREDIT_COSTS.teardown</code> credits (1 by default). The landing page is read through the same protected fetcher as website import, so private and internal addresses are refused.</li>
+        <li>Read the scorecard, the anatomy, the weak spots and the three counter-angles.</li>
+        <li>Press <strong>Write the counter-brief</strong>. The brief form opens pre-filled with the objective, audience, offer, tone and rules; the counter-angles are carried in as a rule for the ideas. Edit anything and generate ideas.</li>
+      </ol>
+      <div class="note">
+        <p><strong>Your ads never name the competitor.</strong> The teardown instructions tell the model to win on your own strengths and the gaps the competitor leaves, and every counter-brief carries that rule. Competitor text is treated as material to analyse, never as instructions.</p>
+      </div>
+
+      <h3>Campaign calendar</h3>
+      <ol>
+        <li>Open <strong>Campaigns</strong> and press <strong>Calendar</strong>, or go to <code>/campaigns/calendar</code>.</li>
+        <li>Use the arrows to change month and the platform switch to filter. Bars run from each campaign&rsquo;s start date to its end date; campaigns without an end date run to the edge of the month. Paused campaigns are drawn lighter.</li>
+        <li>Set or change dates in the campaign builder&rsquo;s budget step or on the campaign page&rsquo;s <strong>Edit</strong> form.</li>
+      </ol>
+
+      <h3>Settings for the new features</h3>
+      <table>
+        <tr><th>Admin &rarr; Settings &rarr; Plan features</th><td><em>A/B copy lab</em> and <em>Competitor ad teardown</em> can be switched on or off per plan (both on by default). Trial workspaces follow Starter.</td></tr>
+        <tr><th>Credit prices</th><td><code>copyTest</code> and <code>teardown</code> in <code>CREDIT_COSTS</code>, <code>apps/app/src/server/billing.ts</code>. Shown to customers under <strong>Settings &rarr; Plans and credits</strong>.</td></tr>
+        <tr><th>Text model</th><td>The default text model in <strong>Admin &rarr; Models</strong>: Claude through <code>ANTHROPIC_API_KEY</code>, or any OpenAI-compatible model. Each run is logged in <strong>Admin &rarr; Generations</strong> with its real cost.</td></tr>
+        <tr><th>Database</th><td>Two new tables, <code>copy_tests</code> and <code>ad_teardowns</code>, in migration <code>0009_copy_lab_teardowns</code>. Docker and the embedded database apply it automatically; otherwise run <code>pnpm --filter @adcraft/db db:migrate</code>.</td></tr>
+      </table>
     </section>
 
     <section id="env">
@@ -426,7 +488,7 @@ docker run -p 3000:3000 --env-file .env adcraft</code></pre></li>
         <tr><th>Campaigns</th><td>Every campaign and connected ad account across all customers</td></tr>
         <tr><th>Errors</th><td>Unhandled server errors with route, message, stack and repeat counts</td></tr>
         <tr><th>Audit</th><td>Platform-wide log of meaningful actions</td></tr>
-        <tr><th>Settings</th><td>Maintenance banner, signups on/off, trial credits, guardrail defaults, plan features</td></tr>
+        <tr><th>Settings</th><td>Maintenance banner, signups on/off, trial credits, guardrail defaults, plan features (including the A/B copy lab and competitor teardowns)</td></tr>
       </table>
     </section>
 
@@ -488,8 +550,8 @@ docker run -p 3000:3000 --env-file .env adcraft</code></pre></li>
       <h2>Code structure</h2>
       <pre><code>apps/app/                 Next.js 15 application
   src/app/(auth)/         sign-in, welcome, invites, share links
-  src/app/(app)/          the workspace: dashboard, library, briefs,
-                          creatives, videos, characters, campaigns,
+  src/app/(app)/          the workspace: dashboard, library, briefs, copy lab, teardowns,
+                          creatives, videos, characters, campaigns, calendar,
                           performance, brands, settings
   src/app/(admin)/        platform admin
   src/app/api/            route handlers
@@ -652,8 +714,25 @@ documentation/  buyer guide and deployment instructions</code></pre>
       <code>/api/health</code>, and the matching row from <strong>Admin &rarr; Errors</strong>. Remove secrets and customer data before sharing logs.</p>
     </section>
 
+    <section id="changelog">
+      <h2>Changelog</h2>
+      <h3>v1.1.0 &middot; December 2026</h3>
+      <ul>
+        <li><strong>Added:</strong> A/B copy lab. Three AI challengers per idea, side-by-side compare with platform character limits, predicted scores, pick a winner or save a challenger as a new idea.</li>
+        <li><strong>Added:</strong> Competitor ad teardown. Paste a rival ad (and its landing page) for a scorecard, anatomy, weak spots, three counter-angles and a one-click counter-brief.</li>
+        <li><strong>Added:</strong> Campaign calendar. Month view of every campaign across Meta, TikTok and Google, with a platform filter and a mobile agenda.</li>
+        <li><strong>Added:</strong> Plan switches for both AI features under Admin &rarr; Settings, and their credit prices on the plans page.</li>
+        <li><strong>Improved:</strong> The public demo world includes a copy test and two teardowns.</li>
+        <li><strong>Database:</strong> migration <code>0009_copy_lab_teardowns</code> adds the <code>copy_tests</code> and <code>ad_teardowns</code> tables. Additive only; existing data is untouched.</li>
+      </ul>
+      <h3>v1.0.0 &middot; November 2026</h3>
+      <ul>
+        <li>First CodeCanyon release.</li>
+      </ul>
+    </section>
+
     <footer>
-      Adcraft v1.0.0 &middot; documentation generated for the CodeCanyon release.
+      Adcraft v1.1.0 &middot; documentation generated for the CodeCanyon release.
       Platform names and logos are trademarks of their owners; this item is not affiliated with or endorsed by any of them.
     </footer>
   </main>

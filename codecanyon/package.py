@@ -20,7 +20,7 @@ EXCLUDE = {'codecanyon', '.github', '.claude', '.openai', 'node_modules', '.next
 OMIT = {'docs/PLAN.md', 'docs/UX-PLAN.md', 'apps/app/e2e/.mobile-audit.mjs'}
 ROOT_FILES = {'package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', 'turbo.json',
               'tsconfig.base.json', '.env.example', '.gitignore', '.dockerignore',
-              'Dockerfile', 'README.md', 'THIRD-PARTY-NOTICES.md'}
+              'Dockerfile', 'README.md', 'THIRD-PARTY-NOTICES.md', 'CHANGELOG.md'}
 PATTERNS = [r'sk_live_[A-Za-z0-9]{12,}', r'sk_test_[A-Za-z0-9]{12,}',
             r'sk-ant-[A-Za-z0-9_-]{12,}', r'whsec_[A-Za-z0-9]{20,}',
             r'AKIA[0-9A-Z]{16}', r'appgprj_[A-Za-z0-9]+',
